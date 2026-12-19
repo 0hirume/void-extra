@@ -1,6 +1,6 @@
 # Template file for 'discord'
 pkgname=discord
-version=1.0.169
+version=1.0.176
 revision=1
 archs="x86_64"
 depends="alsa-lib dbus-glib gtk+3 libnotify nss libXtst libcxx libatomic
@@ -10,7 +10,7 @@ maintainer="Orphaned <orphan@voidlinux.org>"
 license="custom:Proprietary"
 homepage="https://discord.com"
 distfiles="https://dl.discordapp.net/apps/linux/${version}/discord-${version}.tar.gz"
-checksum=21b47a62f83dbba99c128a379b6d901075b9eedb5e22a72dae87b7cd08088fa3
+checksum=f54b02eb9b7778a4d7a4524ab7729f61ed3549a856f3e86333012d4456ce4dfc
 repository=nonfree
 restricted=yes
 nopie=yes
@@ -28,7 +28,8 @@ do_install() {
 		discord \
 		discord.png \
 		postinst.sh \
-		updater_bootstrap; do
+		updater_bootstrap \
+		launcher.conf; do
 		vcopy "${item}" "${package_location}"
 	done
 	vmkdir usr/bin
