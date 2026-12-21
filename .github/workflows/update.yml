@@ -42,5 +42,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          git config --global --add safe.directory $env.GITHUB_WORKSPACE
           gh auth setup-git
           nu scripts/update.nu
