@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '0 3 * * *'
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -53,13 +53,13 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: nu .github/scripts/publish.nu changes
+        run: nu scripts/publish.nu changes
 
       - name: check signing key
         if: steps.changes.outputs.packages != ''
         env:
           XBPS_PRIVATE_KEY: ${{ secrets.XBPS_PRIVATE_KEY }}
-        run: nu owned/.github/scripts/publish.nu check-key
+        run: nu owned/scripts/publish.nu check-key
 
       - name: checkout upstream build machinery
         if: steps.changes.outputs.packages != ''
@@ -71,19 +71,19 @@ jobs:
 
       - name: overlay templates and bootstrap
         if: steps.changes.outputs.packages != ''
-        run: nu owned/.github/scripts/publish.nu bootstrap
+        run: nu owned/scripts/publish.nu bootstrap
 
       - name: build changed packages
         if: steps.changes.outputs.packages != ''
         env:
           PACKAGES: ${{ steps.changes.outputs.packages }}
-        run: nu owned/.github/scripts/publish.nu build
+        run: nu owned/scripts/publish.nu build
 
       - name: collect owned binary packages
         if: steps.changes.outputs.packages != ''
         env:
           PACKAGES: ${{ steps.changes.outputs.packages }}
-        run: nu owned/.github/scripts/publish.nu collect
+        run: nu owned/scripts/publish.nu collect
 
       - name: restore current R2 repository
         if: steps.changes.outputs.packages != ''
@@ -92,13 +92,13 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: nu owned/.github/scripts/publish.nu restore
+        run: nu owned/scripts/publish.nu restore
 
       - name: merge and sign repository
         if: steps.changes.outputs.packages != ''
         env:
           XBPS_PRIVATE_KEY: ${{ secrets.XBPS_PRIVATE_KEY }}
-        run: nu owned/.github/scripts/publish.nu sign
+        run: nu owned/scripts/publish.nu sign
 
       - name: publish signed repository to R2
         if: steps.changes.outputs.packages != ''
@@ -107,7 +107,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: nu owned/.github/scripts/publish.nu publish
+        run: nu owned/scripts/publish.nu publish
 
       - name: record published commit after the signed index
         env:
@@ -115,7 +115,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: nu owned/.github/scripts/publish.nu record
+        run: nu owned/scripts/publish.nu record
 
   prune:
     if: github.event_name == 'schedule'
@@ -145,4 +145,4 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           AWS_DEFAULT_REGION: auto
           R2_ENDPOINT: https://${{ vars.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-        run: nu .github/scripts/publish.nu prune
+        run: nu scripts/publish.nu prune
