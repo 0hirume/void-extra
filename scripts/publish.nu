@@ -1,9 +1,7 @@
-# Publish x86_64 glibc XBPS packages from owned templates.
 const REPOSITORY_PATH = 'x86_64-current'
 const R2_BUCKET = 'void-extra'
 const MAX_PACKAGE_FILES = 32
 const MAX_PUBLISH_BYTES = 1_073_741_824
-# Keep the repository below R2's 10 GB-month Standard free allowance.
 const MAX_BUCKET_BYTES = 8_589_934_592
 
 def published-commit []: nothing -> string {
@@ -369,6 +367,45 @@ def record-r2 []: nothing -> nothing {
     ]
 }
 
+def package-name []: string -> string {
+    parse --regex '^(?<name>.+)-[^-]+_\d+\.[^.]+\.xbps$' | get name | first
+}
+
+def package-stem []: string -> string {
+    str replace --regex \.sig2$ ''
+}
+
+def stale-objects [prefix: string, cutoff: datetime]: record -> list<record> {
+    let listing = $in
+
+    let rows = $listing.objects | each {|object|
+        let filename = $object.Key | str replace $prefix ''
+
+        {
+            Key: $object.Key
+            filename: $filename
+            stem: ($filename | package-stem)
+            modified: ($object.LastModified | into datetime)
+        }
+    } | where filename =~ '\.xbps(\.sig2)?$' and filename !~ /
+
+    let current = $listing.active | each {|key|
+        $key | str replace $prefix '' | package-stem | package-name
+    } | uniq
+
+    let unreferenced = $rows | where Key not-in $listing.active and modified < $cutoff
+
+    let kept = $current | each {|name|
+        $unreferenced
+        | where ($it.filename | str ends-with .xbps) and (($it.stem | package-name) == $name)
+        | sort-by modified --reverse
+        | take 1
+        | each {|row| $row.stem }
+    } | flatten
+
+    $unreferenced | where stem not-in $kept
+}
+
 def prune-r2 []: nothing -> nothing {
     fetch-index
     let packages = indexed-packages
@@ -392,26 +429,7 @@ def prune-r2 []: nothing -> nothing {
         r2-fail 'R2 repository index references missing package assets; refusing cleanup'
     }
 
-    let index_key = $"($prefix)x86_64-repodata"
-    let index_object = $objects | where Key == $index_key | first
-    let cutoff = (date now) - 1day
-
-    # Even a much older package may have become obsolete with the current index.
-    if ($index_object.LastModified | into datetime) > $cutoff {
-        return
-    }
-
-    mut stale = []
-
-    for object in $objects {
-        let key = $object.Key
-        let filename = $key | str replace $prefix ''
-        let is_package = ($filename | str ends-with .xbps) or ($filename | str ends-with .xbps.sig2)
-
-        if $is_package and ($filename !~ /) and ($key not-in $active) and (($object.LastModified | into datetime) < $cutoff) {
-            $stale ++= [$object]
-        }
-    }
+    let stale = {objects: $objects, active: $active} | stale-objects $prefix ((date now) - 1day)
 
     for object in $stale {
         r2 ...[
