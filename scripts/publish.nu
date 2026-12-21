@@ -32,7 +32,7 @@ def published-commit []: nothing -> string {
     ''
 }
 
-def select-changes []: nothing -> nothing {
+def "main changes" []: nothing -> nothing {
     let published = (published-commit)
 
     let valid = if $published == '' { false } else {
@@ -59,7 +59,7 @@ def select-changes []: nothing -> nothing {
     $"packages=($packages | str join ' ')\n" | save --append $env.GITHUB_OUTPUT
 }
 
-def check-key []: nothing -> nothing {
+def "main check-key" []: nothing -> nothing {
     if ($env.XBPS_PRIVATE_KEY | is-empty) {
         error make {
             msg: 'Missing XBPS_PRIVATE_KEY secret'
@@ -71,7 +71,7 @@ def check-key []: nothing -> nothing {
     }
 }
 
-def bootstrap []: nothing -> nothing {
+def "main bootstrap" []: nothing -> nothing {
     ^cp -a owned/srcpkgs/. void-packages/srcpkgs/
     # xbps-src copies etc/conf into its chroot; the job environment is cleared.
     "XBPS_ALLOW_RESTRICTED=yes\n" | save --append void-packages/etc/conf
@@ -79,7 +79,7 @@ def bootstrap []: nothing -> nothing {
     sudo -Eu builder bash -c 'cd void-packages && ./xbps-src binary-bootstrap'
 }
 
-def collect []: nothing -> nothing {
+def "main collect" []: nothing -> nothing {
     mkdir new repo
 
     let files = ((glob 'void-packages/hostdir/binpkgs/*.xbps') ++
@@ -149,7 +149,7 @@ def indexed-packages []: nothing -> list<record> {
     }
 }
 
-def restore []: nothing -> nothing {
+def "main restore" []: nothing -> nothing {
     fetch-index
     let prefix = $"s3://($R2_BUCKET)/($REPOSITORY_PATH)/"
 
@@ -166,8 +166,8 @@ def restore []: nothing -> nothing {
     }
 }
 
-def sign []: nothing -> nothing {
-    check-key
+def "main sign" []: nothing -> nothing {
+    main check-key
 
     let templates = (glob 'owned/srcpkgs/*/template' |
         each {|file| $file | path dirname | path basename })
@@ -267,7 +267,7 @@ def transfer-r2 [...arguments: string]: nothing -> nothing {
     }
 }
 
-def publish-r2 []: nothing -> nothing {
+def "main publish" []: nothing -> nothing {
     let files = ((glob 'repo/*.xbps') ++ (glob 'repo/*.xbps.sig2'))
 
     if ($files | is-empty) {
@@ -353,7 +353,7 @@ def publish-r2 []: nothing -> nothing {
     ]
 }
 
-def record-r2 []: nothing -> nothing {
+def "main record" []: nothing -> nothing {
     $"($env.GITHUB_SHA)\n" | save --force source-sha
 
     transfer-r2 ...[
@@ -406,7 +406,7 @@ def stale-objects [prefix: string, cutoff: datetime]: record -> list<record> {
     $unreferenced | where stem not-in $kept
 }
 
-def prune-r2 []: nothing -> nothing {
+def "main prune" []: nothing -> nothing {
     fetch-index
     let packages = indexed-packages
     let prefix = $"($REPOSITORY_PATH)/"
@@ -452,26 +452,8 @@ def main []: nothing -> nothing {
     exit 2
 }
 
-def "main changes" []: nothing -> nothing { select-changes }
-
-def "main check-key" []: nothing -> nothing { check-key }
-
-def "main bootstrap" []: nothing -> nothing { bootstrap }
-
 def "main build" []: nothing -> nothing {
     for pkg in ($env.PACKAGES | split row ' ') {
         sudo -Eu builder bash -c 'cd void-packages && ./xbps-src pkg "$1"' _ $pkg
     }
 }
-
-def "main collect" []: nothing -> nothing { collect }
-
-def "main restore" []: nothing -> nothing { restore }
-
-def "main sign" []: nothing -> nothing { sign }
-
-def "main publish" []: nothing -> nothing { publish-r2 }
-
-def "main record" []: nothing -> nothing { record-r2 }
-
-def "main prune" []: nothing -> nothing { prune-r2 }
