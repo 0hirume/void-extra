@@ -1,8 +1,8 @@
 # Template file for 'mitos-nightly'
 pkgname=mitos-nightly
-_date=2026-12-15
-_commit=032cce6f5052
-version=0.3.0.20261215
+_date=2026-12-21
+_commit=49e1c14204ad
+version=0.3.0.20261221
 revision=1
 archs="x86_64"
 short_desc="Modal text editor (nightly build)"
@@ -11,7 +11,7 @@ license="MPL-2.0"
 homepage="https://mitos.computer"
 changelog="https://github.com/mitos-editor/mitos/releases"
 distfiles="https://github.com/mitos-editor/mitos/releases/download/nightly-${_date}-${_commit}/mitos-nightly-${_date}-${_commit}-x86_64-linux.tar.xz"
-checksum=eeece36b162fcfd032922f0f665c73e738b5e17a1cf62af32d33656668dfbad8
+checksum=56fe242894f9e643d990d4b47d194dadda512e8ff6c9453cf8b3ce3f1147bbb4
 
 do_install() {
 	vmkdir usr/lib/mitos
